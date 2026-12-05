@@ -106,7 +106,7 @@ def main():
         "band": {"f_lo": BAND.f_lo, "f_hi": BAND.f_hi, "n_tones": BAND.n_tones, "amp_lo": BAND.amp_lo, "amp_hi": BAND.amp_hi},
         "snr_accuracy_65536_samples": acc,
         "max_abs_snr_error_db": max(abs(r["error_db"]) for r in acc),
-        "tone_power_check": {"amp": amp, "expected": amp**2 / 2, "measured": round(power(tone), 10)},
+        "tone_power_check": {"amp": amp, "expected": round(amp**2 / 2, 10), "measured": round(power(tone), 10)},
         "noise_psd_bin_rel_std": {"measured": round(float(np.std(w[1:-1]) / np.mean(w[1:-1])), 4),
                                   "expected_white": round(1 / np.sqrt(n_avg), 4), "n_averages": n_avg},
         "prediction_brickwall_snr_gain_db": round(float(brickwall_db), 2),

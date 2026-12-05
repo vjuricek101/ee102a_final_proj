@@ -37,7 +37,7 @@
   "max_abs_snr_error_db": 0.0273,
   "tone_power_check": {
     "amp": 0.8,
-    "expected": 0.32000000000000006,
+    "expected": 0.32,
     "measured": 0.32
   },
   "noise_psd_bin_rel_std": {
