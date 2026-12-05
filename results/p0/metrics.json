@@ -1,0 +1,85 @@
+{
+  "seed": 0,
+  "band": {
+    "f_lo": 0.01,
+    "f_hi": 0.15,
+    "n_tones": 3,
+    "amp_lo": 0.5,
+    "amp_hi": 1.0
+  },
+  "snr_accuracy_65536_samples": [
+    {
+      "target_db": -5.0,
+      "measured_db": -4.9952,
+      "error_db": 0.0048
+    },
+    {
+      "target_db": 0.0,
+      "measured_db": -0.0273,
+      "error_db": -0.0273
+    },
+    {
+      "target_db": 5.0,
+      "measured_db": 4.9805,
+      "error_db": -0.0195
+    },
+    {
+      "target_db": 10.0,
+      "measured_db": 10.0023,
+      "error_db": 0.0023
+    },
+    {
+      "target_db": 20.0,
+      "measured_db": 19.9745,
+      "error_db": -0.0255
+    }
+  ],
+  "max_abs_snr_error_db": 0.0273,
+  "tone_power_check": {
+    "amp": 0.8,
+    "expected": 0.32,
+    "measured": 0.32
+  },
+  "noise_psd_bin_rel_std": {
+    "measured": 0.0523,
+    "expected_white": 0.05,
+    "n_averages": 400
+  },
+  "prediction_brickwall_snr_gain_db": 5.53,
+  "prediction_wiener_at_0db": {
+    "g": 0.7812,
+    "snr_gain_db": 6.6
+  },
+  "prediction_wiener_mixed_snr_m5_to_15db": {
+    "mean_noise_to_signal_ratio": 0.6799,
+    "g": 0.8401
+  },
+  "ideal_mask_check_at_0db": {
+    "brickwall_out_snr_db": 5.53,
+    "wiener_out_snr_db": 6.61
+  },
+  "example_tones": {
+    "freqs": [
+      0.0591,
+      0.0762,
+      0.0415
+    ],
+    "amps": [
+      0.5538,
+      0.6001,
+      0.8651
+    ],
+    "phases": [
+      0.7846,
+      2.7217,
+      4.1391
+    ]
+  },
+  "versions": {
+    "python": "3.13.11",
+    "numpy": "2.4.4",
+    "scipy": "1.17.1",
+    "torch": "2.15.0",
+    "matplotlib": "3.11.2"
+  }
+}
