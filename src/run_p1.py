@@ -62,6 +62,12 @@ def main():
     out_ls = apply_weights(noisy_va, w_ls)
     cv, nv = clean_va.astype(np.float64), noisy_va.astype(np.float64)
     mse = lambda a: float(np.mean((interior(a, K) - interior(cv, K)) ** 2))  # noqa: E731
+    ct = clean_tr.astype(np.float64)
+    mse_tr = lambda w_: float(np.mean((interior(apply_weights(noisy_tr, w_), K) - interior(ct, K)) ** 2))  # noqa: E731
+    nfft = 4096
+    f = np.fft.rfftfreq(nfft)
+    mag = np.abs(np.fft.rfft(h, nfft))
+    band = (f >= 0.01) & (f <= 0.15)
     np.save(OUT / "kernel.npy", h)
     np.save(OUT / "kernel_ls.npy", h_ls)
 
@@ -83,14 +89,18 @@ def main():
         "seed": SEED, "k": K, "snr_range_db": list(SNR_RANGE),
         "n_train": N_TRAIN, "n_val": N_VAL, "length": LENGTH,
         "epochs": EPOCHS, "batch": BATCH, "lr": LR, "optimizer": "Adam, cosine schedule",
-        "final_train_mse": round(hist["train"][-1], 6),
+        "final_train_mse": round(mse_tr(w), 6),
+        "ls_train_mse": round(mse_tr(w_ls), 6),
+        "train_mse_gap_pct": round(100 * (mse_tr(w) / mse_tr(w_ls) - 1), 5),
         "final_val_mse": round(mse(out_learned), 6),
         "ls_val_mse": round(mse(out_ls), 6),
-        "val_mse_gap_pct": round(100 * (mse(out_learned) / mse(out_ls) - 1), 3),
+        "val_mse_gap_pct_ls_fit_on_train": round(100 * (mse(out_learned) / mse(out_ls) - 1), 3),
         "kernel_rel_error_vs_ls": round(float(np.linalg.norm(h - h_ls) / np.linalg.norm(h_ls)), 5),
         "kernel_symmetry_error": round(float(np.linalg.norm(h - h[::-1]) / np.linalg.norm(h)), 5),
         "ls_kernel_symmetry_error": round(float(np.linalg.norm(h_ls - h_ls[::-1]) / np.linalg.norm(h_ls)), 5),
-        "kernel_sum_dc_gain": round(float(h.sum()), 4),
+        "h_at_f0_below_band": round(float(h.sum()), 4),
+        "in_band_mean_gain_0p01_to_0p15": round(float(mag[band].mean()), 4),
+        "predicted_in_band_gain_wiener": 0.8401,
         "val_mean_snr_in_db": round(mean_snr(cv, nv), 2),
         "val_mean_snr_out_db": round(mean_snr(cv, out_learned), 2),
         "loss_history": {k: [round(v, 6) for v in vals] for k, vals in hist.items()},
