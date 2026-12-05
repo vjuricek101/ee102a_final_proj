@@ -25,6 +25,22 @@ def test_two_tone_powers_add():
     assert power(x) == pytest.approx(0.5 + 0.125, rel=1e-12)
 
 
+def test_snr_db_uses_power_ratio():
+    # Error power 0.01 against signal power 1: 10 log10(100) = 20 dB, not 40.
+    x = np.ones(1000)
+    assert snr_db(x, x + 0.1) == pytest.approx(20.0, abs=1e-9)
+    assert snr_db(2 * x, 2 * x - 0.2) == pytest.approx(20.0, abs=1e-9)
+
+
+@pytest.mark.parametrize("target", [-5.0, 0.0, 10.0])
+def test_awgn_noise_power_matches_formula(target):
+    rng = np.random.default_rng(6)
+    x = multitone(65536, [0.07], [1.0], [0.0])
+    _, w = add_awgn(x, target, rng)
+    # Expected noise power is 0.5 / 10**(target/10), checked without snr_db.
+    assert np.var(w) == pytest.approx(0.5 / 10 ** (target / 10), rel=0.03)
+
+
 @pytest.mark.parametrize("target", [-5.0, 0.0, 10.0, 20.0])
 def test_awgn_hits_target_snr(target):
     rng = np.random.default_rng(1)

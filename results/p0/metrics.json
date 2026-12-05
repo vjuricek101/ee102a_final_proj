@@ -37,12 +37,27 @@
   "max_abs_snr_error_db": 0.0273,
   "tone_power_check": {
     "amp": 0.8,
-    "expected": 0.32,
+    "expected": 0.32000000000000006,
     "measured": 0.32
   },
-  "ensemble_signal_out_of_band_rejection_db": 121.1,
-  "ensemble_noise_flatness_max_over_min_db": 1.47,
-  "brickwall_noise_rejection_ceiling_db": 5.53,
+  "noise_psd_bin_rel_std": {
+    "measured": 0.0523,
+    "expected_white": 0.05,
+    "n_averages": 400
+  },
+  "prediction_brickwall_snr_gain_db": 5.53,
+  "prediction_wiener_at_0db": {
+    "g": 0.7812,
+    "snr_gain_db": 6.6
+  },
+  "prediction_wiener_mixed_snr_m5_to_15db": {
+    "mean_noise_to_signal_ratio": 0.6799,
+    "g": 0.8401
+  },
+  "ideal_mask_check_at_0db": {
+    "brickwall_out_snr_db": 5.53,
+    "wiener_out_snr_db": 6.61
+  },
   "example_tones": {
     "freqs": [
       0.0591,

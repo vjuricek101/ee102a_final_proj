@@ -36,6 +36,22 @@ def ensemble_psd(n_examples=400, length=1024):
     return f, ps(clean.astype(np.float64)), ps((noisy - clean).astype(np.float64))
 
 
+def wiener_gain(snr_lo_db, snr_hi_db, band=BAND, n_grid=20001):
+    """In-band Wiener gain g = 1 / (1 + 2B E[sigma^2]/E[P_x]) for SNR uniform in dB over [lo, hi]."""
+    s = np.linspace(snr_lo_db, snr_hi_db, n_grid)
+    ratio = float(np.mean(10 ** (-s / 10)))
+    return 1.0 / (1.0 + 2 * (band.f_hi - band.f_lo) * ratio), ratio
+
+
+def ideal_mask_snr(gain, snr_in_db=0.0, n_examples=200, length=4096, seed=1):
+    """Mean output SNR of an ideal FFT mask: gain in band, 0 outside."""
+    clean, noisy, _ = make_dataset(n_examples, length, (snr_in_db, snr_in_db), band=BAND, seed=seed)
+    f = np.abs(np.fft.fftfreq(length))
+    mask = np.where((f >= BAND.f_lo) & (f <= BAND.f_hi), gain, 0.0)
+    out = np.real(np.fft.ifft(np.fft.fft(noisy.astype(np.float64), axis=1) * mask, axis=1))
+    return float(np.mean([snr_db(c.astype(np.float64), y) for c, y in zip(clean, out)]))
+
+
 def fig_example(rng):
     n = 512
     x, p = random_multitone(n, BAND, rng)
@@ -74,24 +90,30 @@ def main():
     rng = np.random.default_rng(SEED)
     acc = snr_accuracy(rng)
     fig, p = fig_example(rng)
-    for ext in ("png", "svg"):
-        fig.savefig(OUT / f"example.{ext}", dpi=150)
-    f, s, w = ensemble_psd()
+    fig.savefig(OUT / "example.png", dpi=150, metadata={"Software": None})
+    n_avg = 400
+    f, s, w = ensemble_psd(n_examples=n_avg)
     fig2 = fig_ensemble(f, s, w)
-    for ext in ("png", "svg"):
-        fig2.savefig(OUT / f"ensemble_psd.{ext}", dpi=150)
-    inband = (f > BAND.f_lo + 0.01) & (f < BAND.f_hi - 0.01)
-    outband = f > BAND.f_hi + 0.05
-    tone = multitone(4096, [64 / 4096], [0.8], [1.1])
+    fig2.savefig(OUT / "ensemble_psd.png", dpi=150, metadata={"Software": None})
+    amp = 0.8
+    tone = multitone(4096, [64 / 4096], [amp], [1.1])
+    b = BAND.f_hi - BAND.f_lo
+    brickwall_db = 10 * np.log10(0.5 / b)
+    g0, _ = wiener_gain(0.0, 0.0)
+    g_mix, ratio_mix = wiener_gain(-5.0, 15.0)
     metrics = {
         "seed": SEED,
         "band": {"f_lo": BAND.f_lo, "f_hi": BAND.f_hi, "n_tones": BAND.n_tones, "amp_lo": BAND.amp_lo, "amp_hi": BAND.amp_hi},
         "snr_accuracy_65536_samples": acc,
         "max_abs_snr_error_db": max(abs(r["error_db"]) for r in acc),
-        "tone_power_check": {"amp": 0.8, "expected": 0.32, "measured": round(power(tone), 10)},
-        "ensemble_signal_out_of_band_rejection_db": round(float(10 * np.log10(s[inband].mean() / s[outband].mean())), 1),
-        "ensemble_noise_flatness_max_over_min_db": round(float(10 * np.log10(w[1:-1].max() / w[1:-1].min())), 2),
-        "brickwall_noise_rejection_ceiling_db": round(float(10 * np.log10(0.5 / (BAND.f_hi - BAND.f_lo))), 2),
+        "tone_power_check": {"amp": amp, "expected": amp**2 / 2, "measured": round(power(tone), 10)},
+        "noise_psd_bin_rel_std": {"measured": round(float(np.std(w[1:-1]) / np.mean(w[1:-1])), 4),
+                                  "expected_white": round(1 / np.sqrt(n_avg), 4), "n_averages": n_avg},
+        "prediction_brickwall_snr_gain_db": round(float(brickwall_db), 2),
+        "prediction_wiener_at_0db": {"g": round(g0, 4), "snr_gain_db": round(float(brickwall_db + 10 * np.log10(1 / g0)), 2)},
+        "prediction_wiener_mixed_snr_m5_to_15db": {"mean_noise_to_signal_ratio": round(ratio_mix, 4), "g": round(g_mix, 4)},
+        "ideal_mask_check_at_0db": {"brickwall_out_snr_db": round(ideal_mask_snr(1.0), 2),
+                                    "wiener_out_snr_db": round(ideal_mask_snr(g0), 2)},
         "example_tones": {k: [round(float(v), 4) for v in p[k]] for k in ("freqs", "amps", "phases")},
         "versions": {"python": platform.python_version(), "numpy": np.__version__, "scipy": scipy.__version__,
                      "torch": torch.__version__, "matplotlib": matplotlib.__version__},
